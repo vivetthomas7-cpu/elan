@@ -457,6 +457,121 @@ body.fabon #toast{right:82px}
 
 </style>
 <style id="pg">@page{size:A4 landscape;margin:0}</style>
+<style id="studio">
+/* ==========================================================
+   FINITION STUDIO : verre, reflets, ombres colorées, relief.
+   S'ajoute après la feuille d'origine et ne change que l'apparence.
+   Pas de flou sur les cartes qui défilent : c'est un verre fumé,
+   bien moins coûteux qu'un backdrop-filter au-dessus d'une scène animée.
+   ========================================================== */
+:root{
+  --acc:#F3EFE3;
+  --card:rgba(21,37,42,.62);--card2:rgba(255,255,255,.115);--line:rgba(255,255,255,.085);
+  --glass:rgba(20,36,41,.6);
+  --sheen:linear-gradient(156deg,rgba(255,255,255,.135),rgba(255,255,255,.03) 34%,transparent 58%,rgba(255,255,255,.045));
+  --rim:linear-gradient(152deg,rgba(255,255,255,.5),rgba(255,255,255,.09) 26%,rgba(255,255,255,.03) 62%,rgba(255,255,255,.24));
+  --drop:0 22px 40px -28px rgba(0,0,0,.85),0 2px 6px -2px rgba(0,0,0,.25);
+  --voir:86%;--glare:rgba(255,255,255,.2);
+}
+:root[data-mode=light]{
+  --acc:#12322F;
+  --card:rgba(255,255,255,.72);--card2:rgba(16,45,42,.075);--line:rgba(16,45,42,.1);
+  --glass:rgba(255,255,255,.66);
+  --sheen:linear-gradient(156deg,rgba(255,255,255,.85),rgba(255,255,255,.2) 38%,transparent 60%,rgba(255,255,255,.4));
+  --rim:linear-gradient(152deg,#fff,rgba(255,255,255,.5) 30%,rgba(16,45,42,.05) 62%,rgba(16,45,42,.16));
+  --drop:0 24px 38px -28px rgba(16,45,42,.5),0 3px 10px -4px rgba(16,45,42,.12);
+  --voir:92%;--glare:rgba(255,255,255,.26);
+}
+
+/* ---- scène ---- */
+#scene{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity 1.4s .1s}
+#scene.on{opacity:1}
+
+/* ---- transitions d'onglet en profondeur ---- */
+.view{transform:perspective(1100px) translate3d(calc(var(--dir,1)*34px),0,-90px) rotateY(calc(var(--dir,1)*-9deg))}
+.view.on{transform:none;transition:opacity .3s .03s,transform .6s var(--ease),visibility 0s}
+.view.glisse>*{animation:profond .62s var(--ease) both}
+.view.glisse>*:nth-child(2){animation-delay:.03s}.view.glisse>*:nth-child(3){animation-delay:.06s}.view.glisse>*:nth-child(4){animation-delay:.09s}.view.glisse>*:nth-child(5){animation-delay:.12s}.view.glisse>*:nth-child(n+6){animation-delay:.15s}
+@keyframes profond{from{opacity:0;transform:perspective(900px) translate3d(0,26px,-70px) rotateX(-9deg)}}
+
+/* ---- cartes : verre fumé, liseré de lumière, reflet sous le doigt ---- */
+.card,.kpi div,.link{position:relative;background:var(--sheen),var(--card);border-color:transparent;box-shadow:var(--drop)}
+.card::before,.kpi div::before,.link::before,.blk::before,.fab::before,#tabs::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:var(--rim);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none}
+.card::before,.kpi div::before,.link::before{inset:-1px}
+.card::after,.kpi div::after,.link::after,.blk:not(.doing)::after{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(190px circle at var(--mx,50%) var(--my,0%),var(--glare),transparent 72%);opacity:var(--gl,0);will-change:var(--wc,auto);pointer-events:none}
+/* en clair, un reflet blanc délaverait le texte : il prend la teinte de la matière */
+:root[data-mode=light] :is(.card,.kpi div,.link,.blk:not(.doing):not(.done))::after{background:radial-gradient(190px circle at var(--mx,50%) var(--my,0%),color-mix(in srgb,var(--c,var(--acc)) 17%,transparent),transparent 74%)}
+.now{background:var(--sheen),color-mix(in srgb,var(--t,#15252A) var(--voir),transparent);border-color:transparent;box-shadow:0 30px 46px -30px var(--c,rgba(0,0,0,.8)),var(--drop)}
+.now.flat{background:var(--sheen),var(--card);box-shadow:var(--drop)}
+.now::before{background:linear-gradient(152deg,color-mix(in srgb,var(--c,#fff) 45%,#fff),color-mix(in srgb,var(--c,#fff) 34%,transparent) 30%,rgba(255,255,255,.04) 64%,color-mix(in srgb,var(--c,#fff) 60%,transparent))}
+.now.flat::before{background:var(--rim)}
+.now .bar i{box-shadow:0 0 12px var(--c),inset 0 1px 0 rgba(255,255,255,.45)}
+.stop.live::before,.stop.over::before{background:linear-gradient(152deg,var(--pri),color-mix(in srgb,var(--pri) 30%,transparent))}
+.idea .sq{box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -6px 10px -6px rgba(0,0,0,.3),0 10px 18px -12px var(--c)}
+.wc{background:rgba(255,255,255,.045)}:root[data-mode=light] .wc{background:rgba(255,255,255,.5)}
+
+/* ---- créneaux ---- */
+.blk{background:linear-gradient(168deg,rgba(255,255,255,.1),transparent 40%),color-mix(in srgb,var(--t) var(--voir),transparent);box-shadow:0 14px 24px -20px rgba(0,0,0,.8)}
+.blk::before{background:linear-gradient(160deg,color-mix(in srgb,var(--c) 40%,rgba(255,255,255,.6)),color-mix(in srgb,var(--c) 24%,transparent) 30%,transparent 66%,color-mix(in srgb,var(--c) 38%,transparent))}
+:root[data-mode=light] .blk{box-shadow:0 14px 22px -20px var(--c)}
+.blk .fill{background:linear-gradient(176deg,rgba(255,255,255,.1),transparent 34%,rgba(0,0,0,.12)),var(--s)}
+.blk.done{box-shadow:0 20px 30px -20px var(--s)}
+.blk.cur{box-shadow:0 0 0 1.5px color-mix(in oklab,var(--c) 70%,transparent),0 24px 44px -20px var(--c)}
+.blk .ck svg{filter:none}
+.ghost{box-shadow:0 34px 60px -16px rgba(0,0,0,.7),0 14px 34px -10px var(--c),0 0 0 2px var(--c)!important}
+.wb{box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 -9px 12px -9px rgba(0,0,0,.35)}
+.wb.done{box-shadow:inset 0 1px 0 rgba(255,255,255,.42),inset 0 -9px 12px -8px rgba(0,0,0,.28),0 5px 12px -5px var(--s)}
+:root[data-mode=light] .wb:not(.done){box-shadow:inset 0 1px 0 rgba(255,255,255,.8),inset 0 -8px 10px -9px color-mix(in srgb,var(--c) 45%,transparent)}
+.bal .tr .p{box-shadow:inset 0 1px 2px rgba(0,0,0,.3)}.bal .tr .d{box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 0 12px -2px var(--c)}
+
+/* semaine : le trait de l'heure part du bord de la grille, il ne barre plus le chiffre */
+.wl{left:0}.wl span{left:-27px}
+
+/* ---- boutons ---- */
+.btn.pri,.fab{background:linear-gradient(180deg,#FFFDF7,#E8E2D0);box-shadow:inset 0 1px 0 #fff,inset 0 -3px 6px -2px rgba(80,66,30,.22),0 14px 26px -16px color-mix(in srgb,var(--acc) 70%,transparent)}
+:root[data-mode=light] .btn.pri,:root[data-mode=light] .fab{background:linear-gradient(180deg,#1E4F49,#0E2926);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 14px 24px -14px rgba(14,41,38,.75)}
+.btn:not(.pri),.chip:not(.on),.ib,.pill,.fld{box-shadow:inset 0 1px 0 rgba(255,255,255,.13),inset 0 -1px 0 rgba(0,0,0,.12)}
+:root[data-mode=light] :is(.btn:not(.pri),.chip:not(.on),.ib,.pill,.fld){box-shadow:inset 0 1px 0 rgba(255,255,255,.75)}
+.chip.on{box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 10px 18px -12px var(--s,var(--acc))}
+.seg{box-shadow:inset 0 2px 6px rgba(0,0,0,.22)}.seg::before{box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 6px 14px -6px rgba(0,0,0,.5)}
+:root[data-mode=light] .seg{box-shadow:inset 0 1px 4px rgba(16,45,42,.12)}
+.fab{background:radial-gradient(circle at 34% 24%,#fff,#F3EDDC 46%,#CFC6AC);box-shadow:inset 0 -5px 10px -3px rgba(80,66,30,.35),0 16px 30px -10px rgba(0,0,0,.6),0 8px 30px -8px color-mix(in srgb,var(--acc) 60%,transparent)}
+:root[data-mode=light] .fab{background:radial-gradient(circle at 34% 24%,#3E7E76,#164540 48%,#0A2320)}
+.calmb{position:relative;overflow:hidden;background:radial-gradient(120% 160% at 12% 0,rgba(255,255,255,.3),transparent 46%),linear-gradient(100deg,#2B6457,#357880);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 24px 36px -24px #3FA08F}
+
+/* ---- barre d'onglets : une lentille ---- */
+#tabs{border-color:transparent;background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.02) 46%,rgba(255,255,255,.06)),var(--glass);box-shadow:0 20px 40px -14px rgba(0,0,0,.65),0 10px 40px -22px var(--acc)}
+#tabs::before{background:linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,.08));box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -8px 12px -8px color-mix(in srgb,var(--acc) 55%,transparent),0 6px 16px -8px rgba(0,0,0,.6)}
+#tabs::after{inset:-1px}
+:root[data-mode=light] #tabs{box-shadow:0 18px 36px -16px rgba(16,45,42,.45)}
+:root[data-mode=light] #tabs::before{background:linear-gradient(180deg,#fff,rgba(255,255,255,.55));box-shadow:inset 0 -8px 12px -8px color-mix(in srgb,var(--acc) 30%,transparent),0 5px 14px -7px rgba(16,45,42,.5)}
+
+/* commandes posées à même la scène : fond fumé, pour que rien ne passe derrière les mots */
+.pill,.top .ib,#v-regl>.row .ib,.scr>.chip:not(.on){background:linear-gradient(180deg,rgba(255,255,255,.15),rgba(255,255,255,.07)),color-mix(in srgb,var(--bg) 58%,transparent)}
+:root[data-mode=light] :is(.pill,.top .ib,#v-regl>.row .ib,.scr>.chip:not(.on)){background:linear-gradient(180deg,#fff,rgba(246,250,248,.86));box-shadow:0 0 0 1px rgba(16,45,42,.09),0 8px 16px -10px rgba(16,45,42,.38)}
+
+/* ---- titres et repères : lisibles devant la figure ---- */
+h1,.theme,.top p,.sec,.view>.mut,.hr span,.big{text-shadow:0 0 10px var(--bg),0 0 22px var(--bg)}
+:root[data-mode=light] :is(h1,.theme,.top p,.sec,.view>.mut,.hr span,.big){text-shadow:none}
+:root[data-mode=light] :is(.view>.mut,.hr span,.big){text-shadow:0 0 14px rgba(255,255,255,.7)}
+
+/* ---- cadran ---- */
+.dial{border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--bg) 62%,transparent) 0 68%,color-mix(in srgb,var(--c) 20%,transparent) 84%,transparent 100%)}
+.dial .bg{stroke-opacity:.13}
+.dy.on b{box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 10px 20px -8px color-mix(in srgb,var(--acc) 70%,transparent)}
+
+/* ---- feuille d'édition ---- */
+#sheet{background:linear-gradient(180deg,rgba(255,255,255,.07),transparent 130px),color-mix(in srgb,var(--sheet) 84%,transparent);-webkit-backdrop-filter:blur(30px) saturate(1.7);backdrop-filter:blur(30px) saturate(1.7);box-shadow:0 -24px 60px -20px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.28)}
+:root[data-mode=light] #sheet{background:color-mix(in srgb,#fff 88%,transparent)}
+#toast{background:linear-gradient(180deg,#FFFDF7,#EAE4D3);box-shadow:inset 0 1px 0 #fff,0 22px 44px -14px rgba(0,0,0,.65)}
+:root[data-mode=light] #toast{background:linear-gradient(180deg,#1E4F49,#0E2926);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 22px 40px -16px rgba(14,41,38,.7)}
+.a4{box-shadow:0 30px 50px -26px rgba(0,0,0,.75),0 2px 8px rgba(0,0,0,.18)}
+
+/* ordinateur et tablette : durées, objectif et bouton de l'onglet Focus rejoignent la colonne centrale */
+@media (min-width:673px){.view>.scr{margin-inline:auto!important;padding-inline:0}.view>.fld{display:block;margin-inline:auto}.view>.btn.wide{display:flex;margin-inline:auto}}
+@media (prefers-reduced-motion:reduce){.view{transform:none}.view.glisse>*{animation:none}}
+@media print{#scene{display:none!important}}
+</style>
 </head>
 <body>
 <div id="sky" aria-hidden="true"><div id="stars"></div></div>
@@ -1655,6 +1770,316 @@ if(document.readyState==='complete')splash();else addEventListener('load',splash
 /* Hors ligne : actif seulement si le fichier facultatif sw.js est posé à côté */
 if('serviceWorker'in navigator&&/^https:|^http:\/\/localhost/.test(location.href)&&!inFrame)fetch('sw.js',{method:'HEAD'}).then(r=>{if(r.ok&&/javascript/.test(r.headers.get('content-type')||''))navigator.serviceWorker.register('sw.js')}).catch(()=>{});
 
+</script>
+<script>
+/* ==========================================================
+   ÉLAN, couche visuelle : scène 3D et relief au toucher.
+   Cette couche LIT l'état de l'app (S, ui) et ne le modifie jamais.
+   Si WebGL manque, l'app reste entière, simplement sans la figure.
+
+   Un même nuage de particules prend une forme par onglet :
+   atome (jour), cristal (semaine), réseau (suggestions),
+   accélérateur (focus), polyèdres emboîtés (réglages).
+   Les électrons sont les séances du jour, à la couleur de leur matière.
+   ========================================================== */
+const scene=(()=>{
+const TAU=Math.PI*2,ORD=['jour','semaine','idees','focus','regl'],sobre=matchMedia('(prefers-reduced-motion:reduce)');
+const lim=(v,a,b)=>v<a?a:v>b?b:v,q=s=>document.querySelector(s);
+const E={auto:true,niv:0,images:0,ms:0,gl:false}; // état visible pour le diagnostic
+
+/* ---------- 1. Formes (rayon 1, tirage fixe pour un dessin toujours identique) ---------- */
+let graine=20261227;
+const al=()=>(graine=(Math.imul(graine,1664525)+1013904223)>>>0)/4294967296;
+const ga=()=>Math.sqrt(-2*Math.log(al()+1e-9))*Math.cos(TAU*al());
+const sph=()=>{const z=al()*2-1,a=al()*TAU,r=Math.sqrt(1-z*z);return[r*Math.cos(a),r*Math.sin(a),z]};
+const d2=(a,b)=>(a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2;
+const NP=1240,NOY=70,POU=220;
+
+/* Cristal : maille du diamant, taillée dans une sphère */
+const noeudsC=[];
+for(let x=-2;x<2;x++)for(let y=-2;y<2;y++)for(let z=-2;z<2;z++)for(const b of[[0,0,0],[0,.5,.5],[.5,0,.5],[.5,.5,0]])for(const s of[0,.25]){
+  const p=[x+b[0]+s-.12,y+b[1]+s-.12,z+b[2]+s-.12].map(v=>v*.74);if(p[0]**2+p[1]**2+p[2]**2<1.06)noeudsC.push(p)}
+const voisins=(N,m)=>{const L=[];for(let i=0;i<N.length;i++)for(let j=i+1;j<N.length;j++)if(d2(N[i],N[j])<m)L.push([N[i],N[j]]);return L};
+const aretesC=voisins(noeudsC,(.74*Math.sqrt(3)/4)**2*1.08);
+/* Réseau : points reliés à leurs trois plus proches voisins */
+const noeudsR=[...Array(104)].map((_,i)=>{const z=1-2*(i+.5)/104,a=i*2.399963,r=Math.sqrt(1-z*z),k=.7+.36*al();return[r*Math.cos(a)*k,r*Math.sin(a)*k,z*k]});
+const aretesR=[];{const vu=new Set;noeudsR.forEach((p,i)=>noeudsR.map((n,j)=>[d2(p,n),j]).sort((a,b)=>a[0]-b[0]).slice(1,4).forEach(([,j])=>{const k=Math.min(i,j)+'-'+Math.max(i,j);if(!vu.has(k)){vu.add(k);aretesR.push([p,noeudsR[j]])}}))}
+/* Polyèdres duaux : dodécaèdre, icosaèdre et octaèdre emboîtés */
+const F=(1+Math.sqrt(5))/2,sg=[-1,1],cyc=(a,b,c)=>[[a,b,c],[b,c,a],[c,a,b]];
+const norme=(P,r)=>P.map(p=>{const l=Math.hypot(...p);return p.map(v=>v/l*r)});
+const dode=norme([...sg.flatMap(a=>sg.flatMap(b=>sg.map(c=>[a,b,c]))),...sg.flatMap(a=>sg.flatMap(b=>cyc(0,a/F,b*F)))],1);
+const icos=norme(sg.flatMap(a=>sg.flatMap(b=>cyc(0,a,b*F))),.63);
+const octa=norme(sg.flatMap(a=>cyc(a,0,0)),.3);
+const relie=P=>{let m=9;for(const a of P)for(const b of P)if(a!==b)m=Math.min(m,d2(a,b));return voisins(P,m*1.05)};
+const noeudsP=[...dode,...icos,...octa],aretesP=[...relie(dode),...relie(icos),...relie(octa)];
+/* Répartit les particules : d'abord les sommets, puis le long des arêtes */
+const pose=(N,A,i)=>{if(i<N.length)return N[i];const[a,b]=A[Math.floor(al()*A.length)],t=al();return a.map((v,k)=>v+(b[k]-v)*t+ga()*.006)};
+
+const sommets=[];
+for(let i=0;i<NP;i++){
+  const pou=i>=NP-POU,noy=i<NOY;let p0;
+  if(pou)p0=sph().map(v=>v*(.55+al()*.9));
+  else if(noy)p0=sph().map(v=>v*.105*Math.cbrt(al()));
+  else{const r=.3+.72*Math.pow(al(),.7);p0=sph().map(v=>v*r)}
+  const x=p=>pou?p0:p;
+  sommets.push(...p0,...x(pose(noeudsC,aretesC,i)),...x(pose(noeudsR,aretesR,i)),
+    al()*TAU,ga()*.045+(al()<.22?(al()-.4)*.5:0),ga()*.05,
+    ...x(pose(noeudsP,aretesP,i)),al(),al(),al(),pou?1:noy?.4:0);
+}
+const PAS=19*4; // 5 positions, puis 4 aléas
+
+/* ---------- 2. Réglages de cadrage par onglet ---------- */
+/* anneaux : rayon, inclinaison, azimut, opacité */
+const ANN={
+  jour:[[1,1.2,.3,.8],[1,1.2,.3+TAU/6,.8],[1,1.2,.3+TAU/3,.8],[1.2,.55,.2,.26]],
+  semaine:[[1.12,1.3,.1,.24],[1.2,1.36,-.35,.16],[1.28,1.42,.6,.12],[1.36,1.5,1.2,.08]],
+  idees:[[1.16,1.1,.9,.32],[1.24,.8,2.2,.24],[1.32,1.35,.2,.18],[1.4,.4,1.4,.1]],
+  focus:[[1,.02,0,.8],[1.075,.12,.5,.5],[1.15,.2,1.6,.34],[1.24,.28,2.6,.2]],
+  regl:[[1.18,.35,.3,.34],[1.26,.95,1.2,.26],[1.34,1.5,2,.2],[1.42,2,2.7,.12]]};
+const cadre=(t,w,h)=>{ // centre x, centre y, rayon, opacité ; en px d'écran
+  const c=w/2,col=Math.min(w,640)/2;
+  if(t==='jour'){const e=q('#v-jour .hero');return e?[e.offsetLeft+e.offsetWidth/2,e.offsetTop+e.offsetHeight*.46,Math.min(e.offsetWidth*.5,205),1]:[c,300,180,1]}
+  if(t==='focus'){const e=q('#v-focus .dial');return e?[e.offsetLeft+e.offsetWidth/2,e.offsetTop+e.offsetHeight/2,e.offsetWidth*.575,1]:[c,330,172,1]}
+  if(t==='semaine')return[c+col*.22,h*.3,Math.min(w*.62,330),.62];
+  if(t==='idees')return[c+col*.6,h*.23,Math.min(w*.47,230),.68];
+  return[c+col*.62,h*.17,Math.min(w*.43,210),.8];
+};
+
+/* ---------- 3. Lecture de l'état de l'app (quatre fois par seconde) ---------- */
+const sonde=document.createElement('i');sonde.style.cssText='position:absolute;visibility:hidden;pointer-events:none';document.body.append(sonde);
+const teintes={};
+const teinte=m=>{const k=m+document.documentElement.dataset.mode;if(teintes[k])return teintes[k];sonde.className='m-'+m;
+  const h=getComputedStyle(sonde).getPropertyValue('--c').trim();return teintes[k]=/^#[\da-f]{6}$/i.test(h)?[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255):[.95,.94,.89]};
+let clair=false,ivoire=[.953,.937,.89],accent=[.953,.937,.89],accVise=accent,accNom='',elec=[],faits=-1,faitsJour='',cadres=null,W=0,H=0,vw=0,vh=0,vite=false;
+const lueur=[...Array(8)].map(()=>({c:[1,1,1],v:0})); // ce que l'on dessine : rejoint « elec » en douceur
+function lire(){
+  const mode=document.documentElement.dataset.mode;clair=mode==='light';ivoire=clair?[.08,.24,.22]:[.953,.937,.89];
+  const L=day(ui.day).filter(isWork).slice(0,8),n=nowM(),T=S.timer;
+  elec=L.length?L.map((b,i)=>({c:teinte(b.m),v:b.st==='done'?1:b.st==='doing'?.95:.6})):[...Array(5)].map(()=>({c:ivoire,v:.6}));
+  vite=!!(T&&T.end&&T.ph==='focus');
+  const cur=day(today()).find(b=>isWork(b)&&b.s<=n&&n<b.e),m=T?(T.ph==='focus'?T.m:'pause'):ui.tab==='focus'?(byId(ui.fx.id)||{}).m||ui.fx.m:cur?cur.m:'';
+  accVise=m?teinte(m):clair?[.07,.48,.45]:ivoire; // sans matière en cours : ivoire la nuit, vert d'eau le jour
+  if(m+mode!==accNom){accNom=m+mode;document.documentElement.style.setProperty('--acc','rgb('+accVise.map(v=>Math.round(v*255)).join(' ')+')')}
+  const f=day(ui.day).filter(b=>b.st==='done').length;if(faitsJour===ui.day&&f>faits&&faits>=0)pouls=1;faits=f;faitsJour=ui.day;
+  cadres=ORD.map(t=>t===ui.tab||!cadres?cadre(t,W,H):cadres[ORD.indexOf(t)]);
+}
+
+/* ---------- 4. WebGL ---------- */
+let toile=null,gl=null,P={},B={},dpr=1,tPerte=0;
+function ecran(){ // crée la toile ; la remplace si iOS a repris WebGL en arrière-plan sans le rendre
+  const c=document.createElement('canvas');c.id='scene';c.setAttribute('aria-hidden','true');
+  c.addEventListener('webglcontextlost',e=>{e.preventDefault();c.classList.remove('on')});
+  c.addEventListener('webglcontextrestored',()=>{if(c===toile)allume()});
+  if(toile)toile.replaceWith(c);else document.body.insertBefore(c,q('#app'));toile=c;
+}
+ecran();
+const BASE=`precision highp float;uniform vec2 uR,uC;uniform float uD,uPx,uT;
+vec3 pr(vec3 p){float s=uD/(uD-p.z);return vec3(uC.x+p.x*s,uC.y-p.y*s,s);}
+vec4 ec(vec2 p){return vec4(p.x/uR.x*2.-1.,1.-p.y/uR.y*2.,0.,1.);}
+vec3 an(vec4 r,float t){vec3 p=vec3(cos(t),sin(t),0.)*r.x;float c=cos(r.y),s=sin(r.y);p=vec3(p.x,p.y*c-p.z*s,p.y*s+p.z*c);c=cos(r.z);s=sin(r.z);return vec3(p.x*c-p.y*s,p.x*s+p.y*c,p.z);}
+`;
+/* voile : la figure s'efface vers le bas de l'écran, là où l'on lit le plus */
+const FRAG=`precision highp float;uniform vec2 uR;uniform float uPx,uOp;varying vec4 vC;varying vec2 vQ;
+float voile(){float y=1.-gl_FragCoord.y/(uR.y*uPx);return uOp*mix(1.,.42,smoothstep(.42,.92,y));}
+`;
+const SRC={
+  points:[BASE+`attribute vec3 p0,p1,p2,p3,p4;attribute vec4 k;uniform float uW[5],uS[5],uB,uF,uAl;uniform mat3 uM,uG;uniform vec3 uI,uA;varying vec4 vC;varying vec2 vQ;
+void main(){vec3 P;float a,z;vec3 col=mix(uI,uA,step(.72,k.y)*.8);
+if(k.w>.9){P=uM*p0*430.;z=1.1+1.7*k.y;a=.34*(.55+.45*sin(uT*(.4+floor(k.x*10.)*.1)+k.z*6.28));col=uI;}
+else{float e=1.+k.z*2.4,g0=pow(uW[0],e)+.0005,g1=pow(uW[1],e),g2=pow(uW[2],e),g3=pow(uW[3],e),g4=pow(uW[4],e);
+float t=p3.x+uF*(floor(10.+k.y*20.)*.05)*(k.x<.62?1.:-.75);vec3 t3=vec3(cos(t),sin(t),0.)*(1.+p3.y)+vec3(0.,0.,p3.z);
+P=(uM*(p0*g0*uS[0]+p1*g1*uS[1]+p2*g2*uS[2]+p4*g4*uS[4])+uG*t3*g3*uS[3])/(g0+g1+g2+g3+g4);
+P+=normalize(p2+vec3(.01,.02,.01))*uB*(40.+170.*k.y)+3.*vec3(sin(uT*.7+k.x*19.),cos(uT*.6+k.y*17.),sin(uT*.5+k.z*13.));
+float noy=step(.2,k.w)*uW[0];z=1.3+3.1*pow(k.y,5.)+noy*2.2;a=mix(.34,.2,uW[0])+.4*pow(k.y,5.)+noy*.16;col=mix(col,uA,noy*.75);}
+vec3 s=pr(P);float f=P.z/230.,fl=abs(f-.2);z*=(1.+fl*1.7)*s.z;a*=(.3+.7*smoothstep(-1.,.9,f))/(1.+fl*2.1);
+gl_Position=ec(s.xy);gl_PointSize=min(z*uPx,64.);vC=vec4(col,a*uAl);vQ=vec2(0.);}`,
+  FRAG+`void main(){float d=length(gl_PointCoord-.5)*2.,a=vC.a*voile()*(1.-smoothstep(.15,1.,d));gl_FragColor=vec4(vC.rgb*a,a);}`],
+  electrons:[BASE+`attribute vec2 e;uniform vec4 uE[8],uRg[4];uniform vec3 uK[8];uniform float uL,uAl;uniform mat3 uG;varying vec4 vC;varying vec2 vQ;
+void main(){vec4 E=uE[int(e.x+.5)],r=uRg[int(E.x+.5)];vec3 P=uG*an(r,E.y-E.w*e.y*uL),s=pr(P);float f=P.z/max(r.x,1.),q=1.-e.y,h=step(e.y,.001);
+float z=mix(1.2+4.8*q*q,20.+6.*E.z,h)*s.z*(1.+.22*f);gl_Position=E.z<.01?vec4(3.,3.,0.,1.):ec(s.xy);gl_PointSize=z*uPx;
+vC=vec4(uK[int(e.x+.5)],(h>.5?1.:.62*q*q)*E.z*(.45+.55*smoothstep(-1.,.8,f))*uAl);vQ=vec2(h,0.);}`,
+  FRAG+`void main(){float d=length(gl_PointCoord-.5)*2.,c=1.-smoothstep(.2,.36,d),a;vec3 k=vC.rgb;
+if(vQ.x>.5){a=max(c,.42*pow(max(0.,1.-d),2.2));k=mix(k,vec3(1.),c*.62);}else a=1.-smoothstep(.2,1.,d);a*=vC.a*voile();gl_FragColor=vec4(k*a,a);}`],
+  anneaux:[BASE+`attribute vec2 r;uniform vec4 uQ;uniform mat3 uG;uniform vec3 uI,uA;uniform float uAl;varying vec4 vC;varying vec2 vQ;
+void main(){vec3 P=uG*an(uQ,r.x),a=pr(P),b=pr(uG*an(uQ,r.x+.02));vec2 t=normalize(b.xy-a.xy+vec2(1e-5)),n=vec2(-t.y,t.x);float f=P.z/max(uQ.x,1.),l=.55+.3*f+1./uPx;
+gl_Position=ec(a.xy+n*r.y*l);vC=vec4(mix(uI,uA,.35+.35*f),uQ.w*(.32+.68*smoothstep(-1.,1.,f))*uAl);vQ=vec2(r.y*l,l);}`,
+  FRAG+`void main(){float a=vC.a*voile()*(1.-smoothstep(vQ.y-1./uPx-.35,vQ.y,abs(vQ.x)));gl_FragColor=vec4(vC.rgb*a,a);}`],
+  aretes:[BASE+`attribute vec3 a,b;attribute vec4 c;uniform float uW[5],uS[5],uAl,uB;uniform mat3 uM;uniform vec3 uI,uA;varying vec4 vC;varying vec2 vQ;
+void main(){int i=int(c.z+.5);float w=uW[i],R=uS[i]*(1.+uB*.6);if(w<.02){gl_Position=vec4(3.,3.,0.,1.);vC=vec4(0.);vQ=vec2(0.);return;}
+vec3 A=uM*a*R,Z=uM*b*R,p=mix(A,Z,c.x),s=pr(p);vec2 t=normalize(pr(Z).xy-pr(A).xy+vec2(1e-5)),n=vec2(-t.y,t.x);float f=p.z/R,l=.5+.25*f+1./uPx,o=pow(max(0.,.5+.5*sin(uT*1.1+c.w*40.+c.x*2.4)),14.);
+gl_Position=ec(s.xy+n*c.y*l);vC=vec4(mix(uI,uA,o*.9),(.1+.2*smoothstep(-1.,1.,f)+.42*o)*w*w*uAl);vQ=vec2(c.y*l,l);}`,
+  FRAG+`void main(){float a=vC.a*voile()*(1.-smoothstep(vQ.y-1./uPx-.35,vQ.y,abs(vQ.x)));gl_FragColor=vec4(vC.rgb*a,a);}`],
+  halo:[BASE+`attribute vec2 h;uniform float uRa,uAl;uniform vec3 uA;varying vec4 vC;varying vec2 vQ;void main(){gl_Position=ec(uC+h*uRa);vC=vec4(uA,uAl);vQ=h;}`,
+  FRAG+`void main(){float d=length(vQ),a=vC.a*voile()*pow(max(0.,1.-d),2.4);a=max(0.,a+(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/220.*step(d,1.));gl_FragColor=vec4(vC.rgb*a,a);}`]
+};
+function programme([v,f]){
+  const p=gl.createProgram();
+  for(const[t,s]of[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS)&&!gl.isContextLost())throw Error(gl.getShaderInfoLog(o));gl.attachShader(p,o)}
+  gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS)&&!gl.isContextLost())throw Error(gl.getProgramInfoLog(p));
+  const u={},a={};
+  for(let i=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i--;){const n=gl.getActiveUniform(p,i).name;u[n.replace('[0]','')]=gl.getUniformLocation(p,n)}
+  for(let i=gl.getProgramParameter(p,gl.ACTIVE_ATTRIBUTES);i--;){const n=gl.getActiveAttrib(p,i).name;a[n]=gl.getAttribLocation(p,n)}
+  return{p,u,a};
+}
+const tampon=d=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.STATIC_DRAW);return b};
+const QUEUE=30,SEG=120;
+function preparer(){
+  for(const k in SRC)P[k]=programme(SRC[k]);
+  B.points=tampon(sommets);
+  const e=[];for(let i=0;i<8;i++){for(let j=QUEUE;j>=0;j--)e.push(i,j/QUEUE)}B.electrons=tampon(e);
+  const r=[];for(let i=0;i<=SEG;i++)r.push(i/SEG*TAU,-1,i/SEG*TAU,1);B.anneaux=tampon(r);
+  const s=[];[[1,aretesC],[2,aretesR],[4,aretesP]].forEach(([i,A])=>A.forEach(([a,b])=>{const z=al();for(const[t,d]of[[0,-1],[0,1],[1,-1],[1,-1],[0,1],[1,1]])s.push(...a,...b,t,d,i,z)}));
+  B.aretes=tampon(s);B.na=s.length/10;B.halo=tampon([-1,-1,1,-1,-1,1,1,1]);
+  gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.clearColor(0,0,0,0);
+}
+let actifs=[];
+function lie(b,prog,pas,L){ // L : [attribut, taille, décalage]
+  gl.bindBuffer(gl.ARRAY_BUFFER,b);const n=[];
+  for(const[a,t,o]of L){const i=prog.a[a];if(i===undefined||i<0)continue;n.push(i);if(!actifs.includes(i))gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,t,gl.FLOAT,false,pas,o)}
+  for(const i of actifs)if(!n.includes(i))gl.disableVertexAttribArray(i);actifs=n;
+}
+function taille(){
+  vw=innerWidth;vh=innerHeight;W=toile.clientWidth||vw;H=toile.clientHeight||vh;dpr=Math.min(devicePixelRatio||1,2)*[1,.75,.5][E.niv];
+  const w=Math.round(W*dpr),h=Math.round(H*dpr);if(toile.width!==w||toile.height!==h){toile.width=w;toile.height=h}
+}
+
+/* ---------- 5. Mouvement : scroll, doigt, onglets ---------- */
+const poids=ORD.map(t=>t===ui.tab?1:0),angles=[...Array(8)].map((_,i)=>i*2.4),lisse={x:0,y:0,r:0,o:1,d:0};
+let temps=0,lacet=.5,flux=0,elan=0,roul=0,tang=0,vRoul=0,vTang=0,camX=0,camY=0,sPos=0,sVu=0,sVit=0,sTab=ui.tab,sJour=ui.day,pouls=0,action=0,tLire=-1e9,t0=0,tDes=0;
+const rot=(y,x,z)=>{const a=Math.cos(y),b=Math.sin(y),c=Math.cos(x),d=Math.sin(x),e=Math.cos(z),f=Math.sin(z); // Rx·Ry·Rz, colonnes
+  return[a*e,c*f+d*b*e,d*f-c*b*e,-a*f,c*e-d*b*f,d*e+c*b*f,b,-d*a,c*a]};
+const amortit=(dt,k)=>1-Math.exp(-dt*k);
+function avance(dt,t){
+  const v=q('#v-'+ui.tab),sc=v?v.scrollTop:0;
+  if(ui.tab!==sTab){const s=Math.sign(ORD.indexOf(ui.tab)-ORD.indexOf(sTab));sTab=ui.tab;vRoul+=s*2.6;elan+=1.6;sVu=sc;action=t;tLire=-1e9;tCalme=t+700;glisse(v)}
+  if(ui.day!==sJour){vRoul+=ui.day>sJour?-2.2:2.2;elan+=1.2;sJour=ui.day;action=t;tLire=-1e9}
+  if(t-tLire>240||vw!==innerWidth||vh!==innerHeight){tLire=t;taille();lire()}
+  if(sc!==sVu)action=t;
+  sVit+=((sc-sVu)/Math.max(dt,.004)-sVit)*amortit(dt,14);sVu=sc;sPos+=(sc-sPos)*amortit(dt,16); // suivi en temps réel, à peine amorti
+  elan+=(Math.min(Math.abs(sVit)/420,5)-elan)*amortit(dt,Math.abs(sVit)/420>elan?12:1.7);
+  roul+=vRoul*dt;tang+=vTang*dt;vRoul*=Math.exp(-dt*2.6);vTang*=Math.exp(-dt*2.6);
+  if(!doigt){roul-=roul*amortit(dt,.55);tang-=tang*amortit(dt,.9)}
+  const vie=sobre.matches?0:1,fo=poids[3];
+  temps+=dt*vie;lacet+=dt*(.16+.1*elan)*vie;
+  const ry=(vite?2.4:.55)+elan*.9;flux+=dt*(vite?1.5:.26)*(1+elan*.8)*vie;
+  angles.forEach((a,i)=>angles[i]=a+dt*ry*(1.05+.16*(i*37%5))*vie);
+  poids.forEach((p,i)=>poids[i]=p+((ORD[i]===ui.tab?1:0)-p)*amortit(dt,sobre.matches?30:4.4));
+  lueur.forEach((l,i)=>{const x=elec[i],k=amortit(dt,6);if(x)l.c=l.v<.03?x.c:l.c.map((c,j)=>c+(x.c[j]-c)*k);l.v+=((x?x.v:0)-l.v)*k});
+  pouls*=Math.exp(-dt*2.1);accent=accent.map((c,i)=>c+(accVise[i]-c)*amortit(dt,3));
+  const som=poids.reduce((a,b)=>a+b,0)||1,m=k=>poids.reduce((a,p,i)=>a+p*cadres[i][k],0)/som;
+  lisse.x=m(0);lisse.y=m(1);lisse.r=m(2);lisse.o=m(3);
+  /* la figure remonte moins vite que la page, puis reste en vue derrière la frise */
+  lisse.d=(110+60*fo)*(1-Math.exp(-sPos/260));
+}
+function dessine(){
+  const som=poids.reduce((a,b)=>a+b,0)||1,w=poids.map(p=>p/som),mx=Math.max(...w),eclat=lim((1-mx)*2,0,1)*1.15+pouls*.35,fo=w[3];
+  const av=sPos*.0019,sw=Math.sin(temps*.23),R=lisse.r*(1+.12*(1-Math.exp(-sPos/500))+.07*pouls);
+  const M=rot(lacet+av*1.5+roul,.38+av*.8+tang+.08*sw,.12),lib=1-.72*fo;
+  const G=rot((.3*sw+roul)*lib+camX,(.16*Math.cos(temps*.19)+(fo*.42+(1-fo))*av*1.25+tang)*lib+camY,.05*sw+av*.35);
+  const uS=new Float32Array(cadres.map(c=>c[2]*(R/lisse.r))),uW=new Float32Array(w),op=lisse.o*(clair?.78:1);
+  gl.viewport(0,0,toile.width,toile.height);gl.clear(gl.COLOR_BUFFER_BIT);
+  const us=(n)=>{const p=P[n],u=p.u;gl.useProgram(p.p);
+    const f=(k,...v)=>u[k]&&gl['uniform'+v.length+'f'](u[k],...v);
+    f('uR',W,H);f('uC',lisse.x,lisse.y-lisse.d);f('uD',820);f('uPx',dpr);f('uT',temps%(20*Math.PI));f('uOp',op);f('uI',...ivoire);f('uA',...accent);
+    if(u.uM)gl.uniformMatrix3fv(u.uM,false,M);if(u.uG)gl.uniformMatrix3fv(u.uG,false,G);if(u.uW)gl.uniform1fv(u.uW,uW);if(u.uS)gl.uniform1fv(u.uS,uS);f('uB',eclat);return[p,f]};
+  let[p,f]=us('halo');f('uRa',R*1.75);f('uAl',(clair?.2:.23)+.3*pouls+(vite?.08:0));lie(B.halo,p,8,[['h',2,0]]);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  if(w[1]+w[2]+w[4]>.02){[p,f]=us('aretes');f('uAl',clair?1.05:1);lie(B.aretes,p,40,[['a',3,0],['b',3,12],['c',4,24]]);gl.drawArrays(gl.TRIANGLES,0,B.na)}
+  const an=[0,1,2,3].map(i=>[0,1,2,3].map(k=>w.reduce((s,x,j)=>s+x*ANN[ORD[j]][i][k],0))).map(a=>[a[0]*R,a[1],a[2],a[3]]);
+  [p,f]=us('anneaux');f('uAl',(clair?.62:.62)+.4*pouls);lie(B.anneaux,p,8,[['r',2,0]]);
+  for(const a of an){gl.uniform4f(p.u.uQ,...a);gl.drawArrays(gl.TRIANGLE_STRIP,0,(SEG+1)*2)}
+  [p,f]=us('points');f('uF',flux%(160*Math.PI));f('uAl',(clair?.95-.4*w[0]:1)+.5*pouls);
+  lie(B.points,p,PAS,[['p0',3,0],['p1',3,12],['p2',3,24],['p3',3,36],['p4',3,48],['k',4,60]]);gl.drawArrays(gl.POINTS,0,E.niv?NP>>1:NP);
+  if(E.niv)gl.drawArrays(gl.POINTS,NP-POU,POU);
+  const e=new Float32Array(32),k=new Float32Array(24);
+  lueur.forEach((l,i)=>{e.set([i<6?i%3:3,angles[i],l.v<.03?0:lim(l.v+pouls*.4,0,1),i%2?-1:1],i*4);angles[i]%=TAU;k.set(l.c,i*3)});
+  for(let i=1;i<8;i+=2)e[i*4+1]*=-1;
+  [p,f]=us('electrons');gl.uniform4fv(p.u.uE,e);gl.uniform3fv(p.u.uK,k);gl.uniform4fv(p.u.uRg,new Float32Array(an.flat()));f('uL',lim(.42+elan*.24+(vite?.55:0),0,1.9));f('uAl',1);
+  lie(B.electrons,p,8,[['e',2,0]]);gl.drawArrays(gl.POINTS,0,8*(QUEUE+1));
+}
+
+/* ---------- 6. Relief au toucher : la carte s'incline sous le doigt ---------- */
+const CARTES='.blk,.wb,.card,.now,.kpi>div,.a4,.calmb,.link,.dial,.hero';
+let doigt=null,carte=null;
+const incline=(c,dt)=>{
+  if(c.tenu&&performance.now()>c.fin){c.tenu=false;c.vx=c.vy=0}
+  const k=amortit(dt,c.tenu?15:c.fin<1/0?24:9);c.x+=(c.vx-c.x)*k;c.y+=(c.vy-c.y)*k;c.g+=((c.tenu?1:0)-c.g)*k;const s=c.el.style;
+  if(!c.tenu&&c.g<.01||c.el.classList.contains('go')){for(const p of['transform','transition','--mx','--my','--gl','--wc'])s.removeProperty(p);if(!c.el.getAttribute('style'))c.el.removeAttribute('style');return null}
+  s.transition=c.fixe;s.transform=`perspective(${c.pe}px) rotateX(${(c.y*c.a).toFixed(2)}deg) rotateY(${(c.x*c.a).toFixed(2)}deg) scale(${(1-c.e*c.g).toFixed(4)})`;
+  s.setProperty('--mx',c.px+'px');s.setProperty('--my',c.py+'px');s.setProperty('--gl',c.g.toFixed(3));s.setProperty('--wc','opacity');return c; // reflet sur son propre calque, le temps du geste
+};
+const vise=(c,x,y)=>{const u=lim((x-c.l)/c.w,0,1),v=lim((y-c.t)/c.h,0,1);c.vx=u*2-1;c.vy=1-v*2;c.px=Math.round(u*c.w);c.py=Math.round(v*c.h)};
+let restes=[];
+/* transitions d'origine de l'élément, moins « transform » que le doigt pilote image par image */
+const propres=el=>{const s=getComputedStyle(el),L=k=>s[k].split(/,(?![^(]*\))/).map(x=>x.trim()),p=L('transitionProperty'),d=L('transitionDuration'),f=L('transitionTimingFunction'),r=L('transitionDelay');
+  return p.map((n,i)=>n==='transform'||n==='all'?'':[n,d[i%d.length],f[i%f.length],r[i%r.length]].join(' ')).filter(Boolean).join(',')||'none'};
+const lache=()=>{if(carte){carte.tenu=false;carte.vx=carte.vy=0;restes.push(carte);carte=null}};
+const ecoute={passive:true};
+addEventListener('pointerdown',e=>{
+  action=performance.now();doigt={x:e.clientX,y:e.clientY};lache();if(sobre.matches||e.button>0)return;
+  const el=e.target.closest&&e.target.closest(CARTES);if(!el||e.target.closest('input,select,textarea,#sheet,.ghost'))return; // un champ de saisie reste immobile
+  restes=restes.filter(c=>c.el!==el||(incline(Object.assign(c,{g:0}),0),false));
+  const r=el.getBoundingClientRect(),petit=el.classList.contains('wb');
+  carte={el,l:r.left,t:r.top,w:r.width,h:r.height,a:petit?17:lim(1500/Math.max(r.width,r.height*.9),2,el.matches('.dial,.hero')?9:6.5),e:petit?.05:.012,pe:petit?240:900,x:0,y:0,g:0,tenu:true,fixe:propres(el),fin:1/0};vise(carte,e.clientX,e.clientY);
+  /* un créneau se déplace par appui long (300 ms) : il est remis à plat juste avant, le geste d'origine n'est pas touché */
+  if(petit||el.classList.contains('blk')&&!e.target.closest('.ck')){const c=carte;c.fin=performance.now()+150;setTimeout(()=>{c.tenu=false;c.g=0;incline(c,0);if(carte===c)carte=null},285)}
+},ecoute);
+const bouge=(x,y)=>{
+  action=performance.now();if(!doigt)return;const dx=x-doigt.x,dy=y-doigt.y;doigt={x,y};
+  roul+=dx*.0052;tang+=dy*.0016;vRoul=vRoul*.6+dx*.11;elan=Math.min(elan+Math.abs(dx)*.012,4);if(carte&&carte.tenu)vise(carte,x,y)};
+addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){camX+=((e.clientX/innerWidth-.5)*.3-camX)*.2;camY+=((e.clientY/innerHeight-.5)*.2-camY)*.2;action=performance.now()}
+  if(e.pointerType!=='touch')bouge(e.clientX,e.clientY)},ecoute);
+addEventListener('touchmove',e=>{const t=e.touches[0];if(t)bouge(t.clientX,t.clientY)},ecoute); // continue pendant le défilement
+addEventListener('pointerup',()=>{doigt=null;lache()},ecoute);
+addEventListener('pointercancel',lache,ecoute);
+for(const t of['touchend','touchcancel'])addEventListener(t,()=>{doigt=null;lache()},ecoute);
+
+/* Changement d'onglet : le contenu arrive en profondeur */
+let tG=0;
+function glisse(v){if(sobre.matches||!v)return;for(const x of document.querySelectorAll('.view.glisse'))x.classList.remove('glisse');v.classList.add('glisse');clearTimeout(tG);tG=setTimeout(()=>v.classList.remove('glisse'),900)}
+/* L'arc du jour bascule vers l'arrière quand la page défile */
+let hEl=null,hA=null;
+function bascule(){
+  const h=ui.tab==='jour'?q('#v-jour .hero'):null,p=lim((sPos-14)/330,0,1);
+  if(!h||p<=.001||sobre.matches){if(hA){hA.cancel();hA=null;hEl=null}return}
+  if(h!==hEl){if(hA)hA.cancel();hEl=h;hA=h.animate([{transform:'perspective(720px) rotateX(0deg) scale(1)',opacity:1},{transform:'perspective(720px) rotateX(58deg) scale(.88)',opacity:.12}],{duration:1000,fill:'both'});hA.pause()}
+  hA.currentTime=p*1000;
+}
+
+/* ---------- 7. Boucle : 60 i/s, puis 30 i/s après 20 s sans toucher, pour la batterie ---------- */
+let mes=0,nb=0,avant=0,verrou=false,enPause=false,tR=0,tCalme=1e9;
+function mesure(d){ // si l'appareil peine, on allège la définition de la figure, jamais l'app
+  if(!E.auto||verrou||d>400)return;mes+=d;if(++nb<(mes>1500?12:50))return;const m=mes/nb;mes=nb=0;E.moy=m;
+  if(m<=19.5){avant=0;return}
+  if(avant&&m>avant*.9){E.niv=Math.max(0,E.niv-1);verrou=true;taille();return} // cadence bridée par iOS : inutile de dégrader
+  if(E.niv<2){avant=m;E.niv++;taille()}else verrou=true;
+}
+const cache=()=>document.hidden||enPause||['#sheet','#zoom','#calm'].some(s=>q(s).classList.contains('on'));
+let tCache=0;
+function boucle(t){
+  requestAnimationFrame(boucle);const pas=t-tR;tR=t;
+  if(cache()){if(!tCache)tCache=t;if(t-tCache>520||document.hidden||enPause){t0=t;mes=nb=0;tCalme=t+700;return}}else tCache=0;
+  if(t>tCalme)mesure(pas);
+  const actif=t-action<20000||carte||restes.length||eclatant();
+  if(!actif&&t-tDes<25)return;
+  if(sobre.matches&&tDes&&t-action>900&&t-tDes<900)return;
+  const dt=lim((t-t0)/1000,.001,.05);t0=t;tDes=t;
+  const c0=performance.now();
+  avance(dt,t);bascule();
+  if(carte&&!incline(carte,dt))carte=null;if(restes.length)restes=restes.filter(c=>incline(c,dt));
+  if(gl){if(!gl.isContextLost()){tPerte=0;dessine()}else if(!tPerte)tPerte=t;else if(t-tPerte>4000){tPerte=0;ecran();taille();allume()}}
+  E.images++;E.ms+=performance.now()-c0;
+}
+const eclatant=()=>Math.max(...poids)<.985||pouls>.02;
+addEventListener('beforeprint',()=>enPause=true);addEventListener('afterprint',()=>enPause=false);
+
+/* ---------- 8. Démarrage ---------- */
+function allume(){
+  try{gl=toile.getContext('webgl',{alpha:true,antialias:false,depth:false,stencil:false,premultipliedAlpha:true,powerPreference:'low-power'});if(gl){actifs=[];preparer();E.gl=true;toile.classList.add('on')}}
+  catch(e){gl=null;E.gl=false;E.err=String(e);toile.classList.remove('on')}
+}
+taille();lire();accent=accVise.slice();allume();requestAnimationFrame(t=>{t0=tR=action=t;tCalme=t+1800;boucle(t)});
+return E;
+})();
 </script>
 </body>
 </html>
